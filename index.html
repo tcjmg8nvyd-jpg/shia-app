@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com http://127.0.0.1:* http://localhost:*; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#1f4e79">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SHIA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>SHIA — woningzoeker (privé)</title>
+<style>
+:root{--b:#1f4e79;--g:#2e7d32;--a:#b26a00;--r:#c62828;--m:#666;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+body{margin:0;background:#f6f7f9;color:#222}
+header{background:var(--b);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+nav a{color:#fff;text-decoration:none;padding:6px 9px;border-radius:6px;background:rgba(255,255,255,.12);font-size:14px;min-height:28px}
+nav a.on{background:#fff;color:var(--b)}
+main{padding:12px;max-width:1100px;margin:0 auto}
+.card{background:#fff;border-radius:10px;padding:12px;margin:0 0 10px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;padding:2px 7px;border-radius:10px;background:#eef1f5;font-size:12px;margin:1px}
+.tag.ok{background:#e3f3e5;color:var(--g)}.tag.warn{background:#fff3e0;color:var(--a)}.tag.bad{background:#fde8e8;color:var(--r)}
+.muted{color:var(--m);font-size:13px}
+.banner{padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:14px}
+.banner.warn{background:#fff3e0}.banner.bad{background:#fde8e8}.banner.info{background:#e8f0fb}
+button,.btn{font-size:15px;padding:9px 13px;border-radius:8px;border:1px solid var(--b);background:#fff;color:var(--b);min-height:40px;cursor:pointer}
+button.primary{background:var(--b);color:#fff}
+input,select,textarea{font-size:16px;padding:7px;border:1px solid #bbb;border-radius:6px;max-width:100%}
+label{display:block;margin:6px 0 2px;font-size:13px;color:#444}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #eee;padding:5px;text-align:left;vertical-align:top}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.kpi{font-size:22px;font-weight:600}
+a{color:var(--b)}
+@media (max-width:600px){table.resp thead{display:none}table.resp td{display:block;border:0;padding:2px 0}table.resp tr{display:block;border-bottom:1px solid #ddd;padding:6px 0}}
+</style>
+</head>
+<body>
+<header><h1>SHIA <span class="muted" style="color:#cfe0f3">· privé · v0.3.0-c1</span></h1>
+<nav id="nav"><a href="#/">Overzicht</a><a href="#/queue">Verificatie</a><a href="#/compare">Vergelijk</a><a href="#/add">Toevoegen</a><a href="#/sources">Bronnen</a><a href="#/runs">Scans</a><a href="#/settings">Instellingen</a></nav></header>
+<main id="main"><div class="card">Laden…</div></main>
+<script src="app.js"></script>
+</body>
+</html>

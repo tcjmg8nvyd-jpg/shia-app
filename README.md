@@ -1,6 +1,6 @@
 # SHIA app shell
 
-The static Progressive Web App shell of SHIA (Sabbatical Housing Intelligence Agent), version v0.3.0-c2. It is served by GitHub Pages at https://tcjmg8nvyd-jpg.github.io/shia-app/.
+The static Progressive Web App shell of SHIA (Sabbatical Housing Intelligence Agent), version v0.4.0-h1 (Hybrid Acquisition patch on v0.3.0-c2). It is served by GitHub Pages at https://tcjmg8nvyd-jpg.github.io/shia-app/.
 
 This repository contains **no data and no credentials**: only HTML, JavaScript, a service worker, a web manifest and icons.
 

@@ -1,4 +1,4 @@
-/* SHIA private PWA (v0.3.0-c2). Backends: "local" (same-origin /api/ops on the local server) or "github" (the PRIVATE repo via
+/* SHIA private PWA (v0.4.0-h1; c2 synthetic test + h1 hybrid acquisition reporting). Backends: "local" (same-origin /api/ops on the local server) or "github" (the PRIVATE repo via
    the GitHub REST API with a fine-grained token kept only on this device). Devices only APPEND inbox items; the scheduled
    scanner is the single writer of state/. No landlord is ever contacted by SHIA; ad claims are shown as unverified. */
 "use strict";
@@ -87,6 +87,8 @@ function staleness() {
   const ageH = (Date.now() - Date.parse(SNAP.health.last_success_at)) / 3.6e6;
   if (SNAP_ORIGIN === "cache") out.push(`<div class="banner warn" id="offlineBanner">Offline/fout (${h(LAST_ERROR)}): laatst opgeslagen gegevens van ${h(SNAP.generated_at)} worden getoond.</div>`);
   if (ageH > (SNAP.health.stale_after_hours || 30)) out.push(`<div class="banner bad" id="staleBanner">Gegevens verouderd: laatste geslaagde scan ${h(SNAP.health.last_success_at)} (${ageH.toFixed(0)} uur geleden).</div>`);
+  const lr = SNAP.health.last_run;
+  if (lr && lr.intake && lr.intake.rejected > 0) out.push(`<div class="banner ${lr.status === "INTAKE_REJECTED" ? "bad" : "warn"}" id="intakeRejBanner">Laatste scan ${h(lr.run_id)}: ${h(lr.status)} — ${lr.intake.rejected} intake-item(s) afgewezen, ${lr.intake.accepted} geaccepteerd. <a href="#/runs">Details in Scans</a></div>`);
   if (SNAP.health.last_failure) out.push(`<div class="banner bad" id="failBanner">Laatste scan mislukt (${h(SNAP.health.last_failure.at)}): ${h(SNAP.health.last_failure.error)} — vorige resultaten blijven zichtbaar.</div>`);
   return out.join("");
 }
@@ -189,19 +191,34 @@ function viewAdd(q) {
 function viewSources() {
   if (!SNAP) return viewDashboard(new URLSearchParams());
   return `<div class="card"><h2 style="margin-top:0;font-size:18px">Bronnen (${SNAP.sources.length})</h2><p class="muted">Status = aangetoonde capaciteit. Onbekende toestemming blokkeert automatisering. Deeplinks openen de eigen zoekpagina/zoekopdracht van de bron.</p>
-  <table class="resp" id="srcTbl"><thead><tr><th>Website</th><th>Steden</th><th>Status</th><th>Methode</th><th>Laatste / volgende scan</th><th>Gevonden · nieuw · gewijzigd · weg</th><th>Fouten</th><th>Aan</th></tr></thead><tbody>
+  <table class="resp" id="srcTbl"><thead><tr><th>Website</th><th>Steden</th><th>Status</th><th>Methode</th><th>Route (voorkeur → effectief)</th><th>Laatste / volgende scan</th><th>Gevonden · nieuw · gewijzigd · weg</th><th>Fouten</th><th>Aan</th></tr></thead><tbody>
   ${SNAP.sources.map((s) => `<tr data-src="${h(s.id)}"><td><a href="${h(s.official_url)}" target="_blank" rel="noopener noreferrer">${h(s.name)}</a><div class="muted">${Object.entries(s.deep_links || {}).map(([c, u]) => `<a href="${h(u)}" target="_blank" rel="noopener noreferrer">zoeken ${h(c)}</a>`).join(" · ")}</div></td>
    <td>${h(s.cities.join(", ") || "—")}</td><td><span class="tag ${s.status.startsWith("ACTIVE") ? "ok" : s.status === "PENDING_VALIDATION" ? "warn" : ""}">${h(s.status)}</span><div class="muted">${h(s.status_reason)}</div></td>
-   <td>${h(s.method)}</td><td>${h(s.last_successful_scan || "—")}<br>${h(s.next_scheduled_scan || "—")}</td>
+   <td>${h(s.method)}</td><td class="routeCell">${s.route ? `${h(s.route.preferred)} → <span class="tag ${s.route.blocked ? "bad" : s.route.effective === "user_assisted" || s.route.effective === "native_alert" ? "warn" : "ok"}">${h(s.route.blocked ? "BLOCKED" : s.route.effective)}</span>` : "—"}</td><td>${h(s.last_successful_scan || "—")}<br>${h(s.next_scheduled_scan || "—")}</td>
    <td>${s.counts.discovered} · ${s.counts.new} · ${s.counts.changed} · ${s.counts.unavailable}</td><td>${s.errors.map((e) => `<span class="tag bad">${h(e)}</span>`).join("") || "—"}</td>
    <td><input type="checkbox" class="srcToggle" data-id="${h(s.id)}" ${s.enabled ? "checked" : ""}></td></tr>`).join("")}</tbody></table>
    <p class="muted">In-/uitschakelen wordt als voorkeur opgeslagen en bij de volgende scan toegepast.</p></div>`;
 }
 
+// h1: run outcome distinguishes SUCCESS / PARTIAL / INTAKE_REJECTED / BLOCKED_CLEARANCE / FAILED; rejected intake is listed
+function runTagClass(r) { if (r.status === "SUCCESS" && !(r.intake && r.intake.rejected)) return "ok"; return ["FAILED", "INTAKE_REJECTED", "BLOCKED_CLEARANCE"].includes(r.status) || (r.intake && r.intake.rejected) ? "bad" : "warn"; }
+function intakeCell(r) {
+  const i = r.intake; if (!i || !i.items) return "";
+  const rej = (r.rejected || []).map((x) => `<li class="rejItem" data-item="${h(x.item)}"><span class="tag bad">${h(x.code || "REJECTED")}</span> ${h(x.track || x.type || "")} ${h(x.item)} <span class="muted">${h(x.detail || "")}</span></li>`).join("");
+  return ` <div class="muted intakeSum">intake: ${i.accepted} geaccepteerd · ${i.rejected} afgewezen${i.refused ? ` · ${i.refused} geweigerd (clearance)` : ""}</div>${rej ? `<ul class="rejList">${rej}</ul>` : ""}`;
+}
+function aiRequestCard() {
+  const a = SNAP.ai_acquisition; if (!a) return "";
+  const r = a.request;
+  return `<div class="card" id="aiReqCard"><h3 style="margin-top:0">AI-acquisitieverzoek</h3>${r ? `<p><span class="tag ${r.status === "OPEN" ? "warn" : r.status === "FULFILLED" ? "ok" : ""}" id="aiReqStatus">${h(r.status)}</span> <code>${h(r.request_id)}</code> · ${h(r.created_at)} → ${h(r.expires_at)} · bronnen: ${h((r.authorized_sources || []).join(", "))}</p>` : `<p class="muted" id="aiReqStatus">Geen verzoek gepubliceerd.</p>`}
+   <p class="muted">${(a.authorized_sources || []).length ? "Verzoek wordt bij ‘Nu verversen’ en bij geplande scans gepubliceerd." : "Geen bron is gemachtigd voor AI-acquisitie; er wordt geen verzoek gepubliceerd."} Externe start van ChatGPT: <b>niet geverifieerd</b> — SHIA plaatst alleen een verzoekbestand (state/ai_acquisition_request.json) in de privé-repository.</p></div>`;
+}
+
 function viewRuns() {
   if (!SNAP) return `<div class="card"><button id="refreshBtn" class="primary">Nu verversen</button><div id="refreshMsg"></div></div>`;
   return staleness() + `<div class="card"><button id="refreshBtn" class="primary">Nu verversen</button> <span class="muted">Schema: ${h(SNAP.schedule.scan_times.join(", "))} (${h(SNAP.schedule.timezone)})</span> <span class="tag" id="clearanceTag">Cloud-sync echte gegevens: ${SNAP.clearance && SNAP.clearance.cloud_real_data_sync === true ? "vrijgegeven" : "niet vrijgegeven (D10-clearance vereist)"}</span><div id="refreshMsg" role="status"></div></div>
-  <div class="card"><h3 style="margin-top:0">Scangeschiedenis</h3><table class="resp" id="runTbl"><tbody>${SNAP.runs.slice().reverse().map((r) => `<tr><td>${h(r.started_at)}</td><td>${h(r.trigger)}</td><td><span class="tag ${r.status === "SUCCESS" ? "ok" : r.status === "FAILED" ? "bad" : "warn"}">${h(r.status)}</span></td><td>${r.changes ? `nieuw ${r.changes.new} · gewijzigd ${r.changes.changed} · weg ${r.changes.unavailable}` : ""}${(r.missed_slots || []).length ? ` <span class="tag bad">gemist: ${h(r.missed_slots.join(", "))}</span>` : ""}${r.error ? ` <span class="tag bad">${h(r.error)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
+  <div class="card"><h3 style="margin-top:0">Scangeschiedenis</h3><table class="resp" id="runTbl"><tbody>${SNAP.runs.slice().reverse().map((r) => `<tr><td>${h(r.started_at)}</td><td>${h(r.trigger)}</td><td><span class="tag ${runTagClass(r)}" data-status="${h(r.status)}">${h(r.status)}</span>${r.status_note ? `<div class="muted">${h(r.status_note)}</div>` : ""}</td><td>${r.changes ? `nieuw ${r.changes.new} · gewijzigd ${r.changes.changed} · weg ${r.changes.unavailable}` : ""}${intakeCell(r)}${(r.missed_slots || []).length ? ` <span class="tag bad">gemist: ${h(r.missed_slots.join(", "))}</span>` : ""}${r.error ? ` <span class="tag bad">${h(r.error)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
+  ${aiRequestCard()}
   <div class="card"><h3 style="margin-top:0">Meldingen</h3><ul id="notifList">${(SNAP.notifications || []).slice().reverse().map((n) => `<li>${h(n.at)} — ${h(n.title)} <span class="tag">${h(n.status)}</span> <a href="${h(n.url)}">open</a></li>`).join("") || "<li>Geen.</li>"}</ul></div>`;
 }
 

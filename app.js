@@ -1,8 +1,8 @@
-/* SHIA private PWA (v0.4.0-h1; c2 synthetic test + h1 hybrid acquisition reporting). Backends: "local" (same-origin /api/ops on the local server) or "github" (the PRIVATE repo via
+/* SHIA private PWA (v0.4.0-h1.2; c2 synthetic test + h1 hybrid acquisition reporting). Backends: "local" (same-origin /api/ops on the local server) or "github" (the PRIVATE repo via
    the GitHub REST API with a fine-grained token kept only on this device). Devices only APPEND inbox items; the scheduled
    scanner is the single writer of state/. No landlord is ever contacted by SHIA; ad claims are shown as unverified. */
 "use strict";
-const VERSION = "v0.4.0-h1";
+const VERSION = "v0.4.0-h1.2";
 const $ = (s) => document.querySelector(s);
 const h = (v) => String(v === null || v === undefined ? "" : v).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const eur = (x) => (x === null || x === undefined ? '<span class="tag warn">onbekend</span>' : "€" + Number(x).toFixed(2));
@@ -321,9 +321,33 @@ async function pushOff() {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// h1.2 update flow: the visible label always comes from this app.js; the controlling worker is asked for its version and a
+// mismatch shows a reload button; a worker update is checked whenever the app returns to the foreground (iOS standalone
+// apps resume without a navigation). After an update the new worker reloads open windows itself (sw.js activate).
+const SW_STATE = {swVersion: null};
+function showUpdate(text) {
+  const el = $("#swUpdate"); if (!el) return;
+  el.innerHTML = h(text) + ' <button id="swReload" type="button">Herladen</button>'; el.style.display = "";
+  $("#swReload").onclick = () => location.reload();
+}
+function checkSwVersion() {
+  const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({type: "shia-version"});
+}
+if ($("#appVer")) $("#appVer").textContent = VERSION;
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (!e.data || e.data.type !== "shia-version") return;
+    SW_STATE.swVersion = e.data.version; window.__swVersion = e.data.version;
+    if (e.data.version !== VERSION) showUpdate(`Nieuwe versie ${e.data.version} beschikbaar (deze pagina: ${VERSION}).`);
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", checkSwVersion);
+  checkSwVersion();
+}
+function swUpdateCheck() { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); }
 navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "push-received") { window.__lastPush = e.data; } });
 let LOADED_AT = 0;
 window.addEventListener("hashchange", async () => { if (Date.now() - LOADED_AT > 60000) { await load(); LOADED_AT = Date.now(); } route(); });
-document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await load(); LOADED_AT = Date.now(); route(); } });
+document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { swUpdateCheck(); await load(); LOADED_AT = Date.now(); route(); } });
 load().then(() => { LOADED_AT = Date.now(); route(); });
-window.SHIA_OPS = {load, route, settings, saveSettings, version: VERSION};
+swUpdateCheck();  // h1.2: every app start checks for a new worker (do not rely on the browser's navigation heuristics)
+window.SHIA_OPS = {load, route, settings, saveSettings, version: VERSION, swUpdateCheck, swState: SW_STATE};

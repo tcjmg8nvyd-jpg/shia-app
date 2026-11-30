@@ -2,7 +2,7 @@
    the GitHub REST API with a fine-grained token kept only on this device). Devices only APPEND inbox items; the scheduled
    scanner is the single writer of state/. No landlord is ever contacted by SHIA; ad claims are shown as unverified. */
 "use strict";
-const VERSION = "v0.3.0-c1";
+const VERSION = "v0.4.0-h1";
 const $ = (s) => document.querySelector(s);
 const h = (v) => String(v === null || v === undefined ? "" : v).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const eur = (x) => (x === null || x === undefined ? '<span class="tag warn">onbekend</span>' : "€" + Number(x).toFixed(2));

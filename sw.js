@@ -1,6 +1,6 @@
 /* SHIA PWA service worker (v0.4.0-h1): offline app shell, Web Push display, notification deep links, share_target.
    Private data is never put in Cache Storage (the snapshot lives in the page's IndexedDB on the device only). */
-const SHELL = "shia-shell-v0.4.0-h1";
+const SHELL = "shia-shell-v0.4.0-h1.1";  // h1.1: cache renamed only so installed PWAs fetch the corrected version label (cache-first shell)
 const FILES = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== SHELL).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -1,11 +1,11 @@
-/* SHIA PWA service worker (v0.4.0-h1.2): offline app shell, Web Push display, notification deep links, share_target.
+/* SHIA PWA service worker (v0.4.0-mvp1): offline app shell, Web Push display, notification deep links, share_target.
    Private data is never put in Cache Storage (the snapshot lives in the page's IndexedDB on the device only).
    h1.2 update flow: the shell is installed with cache-busting reloads and only if app.js and index.html (which loads
    app.js?v=VERSION, so a new document never runs an old memory/HTTP-cached script) carry this worker's VERSION
    (a stale CDN/HTTP copy fails the install, so the previous worker stays and the update is retried); the document and
    app.js are served network-first (cached copy offline or after SHELL_TIMEOUT_MS); the page asks this worker its version; after an update open windows are reloaded once. */
 const FILES = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
-const VERSION = "v0.4.0-h1.2";
+const VERSION = "v0.4.0-mvp1";
 const SHELL = "shia-shell-" + VERSION;
 const SHELL_TIMEOUT_MS = 4000;
 async function installShell() {
